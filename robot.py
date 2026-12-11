@@ -30,7 +30,7 @@ class MyRobot(MagicRobot):
 
         self.field = Field2d()
         self.vision_red_name = "red"
-        self.vision_red_base_to_camera = Transform3d(Translation3d(0.3,0.0,0.0), Rotation3d.from_degrees(0,0*-20,0*30))
+        self.vision_red_base_to_camera = Transform3d(Translation3d(0,0.0,0.4), Rotation3d.from_degrees(0,-20,30))
 
         self.chassis_tuner_constants = tuner_constants
 
@@ -66,7 +66,8 @@ class MyRobot(MagicRobot):
         self.vision_sim = VisionSystemSim("gtsam")
         self.vision_sim.tableName="Field"
         for vision in self.all_vision:
-            camera_sim = PhotonCameraSim(vision.camera, SimCameraProperties.OV9281_1280_720())
+            #camera_sim = PhotonCameraSim(vision.camera, SimCameraProperties.OV9281_1280_720())
+            camera_sim = PhotonCameraSim(vision.camera, SimCameraProperties.PERFECT_90DEG())
             camera_sim.setMaxSightRange(5.0)
             camera_sim.enableRawStream(True)
             camera_sim.enableDrawWireframe(True)

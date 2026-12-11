@@ -1,5 +1,5 @@
 from photonlibpy import PhotonCamera
-from wpimath import Transform3d, Translation2d, units
+from wpimath import Transform3d, Translation2d, units, Translation3d, Rotation3d
 from gtsam_apriltag import CornersObservation, CameraCalibration
 
 from components.chassis import ChassisComponent
@@ -44,6 +44,8 @@ class VisionComponent:
                                          corners=[Translation2d(c.x, c.y) for c in target.detectedCorners],
                                          camera_calibration=self._camera_calibration,
                                          base_to_camera=self.base_to_camera)
+                #print(f"transformed manually: {(self.base_to_camera + Transform3d(Translation3d(), Rotation3d([[0,0,1],[-1,0,0],[0,-1,0]]))).to_matrix()}")
+                #print(f"transformed auto: {obs.base_to_camera.to_matrix()}")
 
                 self.chassis.add_observation(obs)
 

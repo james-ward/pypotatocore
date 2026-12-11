@@ -9,6 +9,8 @@ from wpimath import (
     ChassisVelocities,
     Pose2d,
     Rotation2d,
+    Transform3d,
+    Rotation3d,
 )
 from wpimath.units import seconds
 
@@ -65,7 +67,6 @@ class ChassisComponent:
         self._swerve_states = None
         self._last_imu_rotation = None
 
-
     def setup(self) -> None:
         self.field_obj = self.field.get_object("fused_pose")
         self._initialise_pose()
@@ -118,7 +119,7 @@ class ChassisComponent:
 
     def set_pose(self, pose: Pose2d) -> None:
         self.phoenix_swerve.reset_pose(pose)
-        #self.gtsam_estimator.reset()
+        self.gtsam_estimator.reset(pose, wpilib.Timer.get_timestamp())
         self.field.set_robot_pose(pose)
         self.field_obj.set_pose(pose)
 
