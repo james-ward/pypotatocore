@@ -15,9 +15,10 @@ from wpimath.units import seconds
 from swerve_telemetry import SwerveTelemetry
 from swerves.drivetrain import TunerSwerveDrivetrain
 from swerves.tuner_constants import TunerConstants
-from utilities.game import is_red
+from utilities.game import is_red, apriltag_layout
 from utilities.position import TeamPoses
 
+import gtsam_apriltag
 
 class ChassisComponent:
     field: wpilib.Field2d
@@ -59,7 +60,11 @@ class ChassisComponent:
 
         self.telemetry = SwerveTelemetry(tuner_constants.speed_at_12_volts)
 
-        self.add_vision_measurement = self.phoenix_swerve.add_vision_measurement
+        self.gtsam_estimator = gtsam_apriltag.Estimator(apriltag_layout)
+        self.add_observation = self.gtsam_estimator.add_observation
+        self._swerve_states = None
+        self._last_imu_rotation = None
+
 
     def setup(self) -> None:
         self.field_obj = self.field.get_object("fused_pose")
@@ -113,13 +118,26 @@ class ChassisComponent:
 
     def set_pose(self, pose: Pose2d) -> None:
         self.phoenix_swerve.reset_pose(pose)
+        #self.gtsam_estimator.reset()
         self.field.set_robot_pose(pose)
         self.field_obj.set_pose(pose)
 
     def update_odometry(self) -> None:
         drivetrain_state = self.phoenix_swerve.get_state()
-        self.field_obj.set_pose(drivetrain_state.pose)
         self.telemetry.telemeterize(drivetrain_state)
+
+        # We need deltas for updating the gtsam estimator
+        if self._swerve_states is None:
+            self._swerve_states = drivetrain_state.module_positions.copy()
+            self._last_imu_rotation = self.get_imu_rotation()
+        else:
+            delta = self.phoenix_swerve.kinematics.to_twist2d(self._swerve_states, drivetrain_state.module_positions)
+            imu_rot = self.get_imu_rotation()
+            imu_delta = imu_rot - self._last_imu_rotation
+            self._last_imu_rotation = imu_rot
+            self._swerve_states = drivetrain_state.module_positions.copy()
+            self.gtsam_estimator.update(imu_delta, delta, 0.02, wpilib.Timer.get_timestamp())
+        self.field_obj.set_pose(self.gtsam_estimator.get_pose())
 
     def drive_field(self, vx: float, vy: float, omega: float) -> None:
         self.request = self.prepare_request(self.field_request, vx, vy, omega)
