@@ -123,8 +123,8 @@ wheels = [
 
 [[package]]
 name = "gtsam-apriltag"
-version = "0.1.dev29+g73c9aaec0"
-source = { git = "https://github.com/thedropbears/gtsam-apriltag?rev=73c9aaec007e3aeaaca9f1a37654fdeecab65042#73c9aaec007e3aeaaca9f1a37654fdeecab65042" }
+version = "0.1.dev38+gf32c94997"
+source = { git = "https://github.com/thedropbears/gtsam-apriltag?rev=f32c9499730c15de49d780b5d694b1135c7f98d3#f32c9499730c15de49d780b5d694b1135c7f98d3" }
 dependencies = [
     { name = "wpilib" },
 ]
@@ -371,7 +371,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gtsam-apriltag", git = "https://github.com/thedropbears/gtsam-apriltag?rev=73c9aaec007e3aeaaca9f1a37654fdeecab65042" },
+    { name = "gtsam-apriltag", git = "https://github.com/thedropbears/gtsam-apriltag?rev=f32c9499730c15de49d780b5d694b1135c7f98d3" },
     { name = "phoenix6", specifier = "~=26.70a2" },
     { name = "photonlibpy", git = "https://github.com/photonvision/photonvision?subdirectory=photon-lib%2Fpy&rev=d39fbff63617da02be9b6f9919b807988758c260" },
     { name = "robotpy", specifier = "==2027.0.0a8" },

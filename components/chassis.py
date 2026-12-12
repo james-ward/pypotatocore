@@ -9,7 +9,9 @@ from wpimath import (
     ChassisVelocities,
     Pose2d,
     Rotation2d,
+    Transform2d,
     Transform3d,
+    Translation2d,
     Rotation3d,
 )
 from wpimath.units import seconds
@@ -41,6 +43,14 @@ class ChassisComponent:
                 tuner_constants.back_right,
             ],
         )
+        swerve_positions = [Translation2d(constants.location_x, constants.location_y) for constants in 
+            [
+                tuner_constants.front_left,
+                tuner_constants.front_right,
+                tuner_constants.back_left,
+                tuner_constants.back_right,
+            ]
+        ]
 
         self.phoenix_swerve.set_state_std_devs(
             (
@@ -62,10 +72,8 @@ class ChassisComponent:
 
         self.telemetry = SwerveTelemetry(tuner_constants.speed_at_12_volts)
 
-        self.gtsam_estimator = gtsam_apriltag.Estimator(apriltag_layout)
+        self.gtsam_estimator = gtsam_apriltag.Estimator(swerve_positions, apriltag_layout)
         self.add_observation = self.gtsam_estimator.add_observation
-        self._swerve_states = None
-        self._last_imu_rotation = None
 
     def setup(self) -> None:
         self.field_obj = self.field.get_object("fused_pose")
@@ -119,25 +127,22 @@ class ChassisComponent:
 
     def set_pose(self, pose: Pose2d) -> None:
         self.phoenix_swerve.reset_pose(pose)
-        self.gtsam_estimator.reset(pose, wpilib.Timer.get_timestamp())
-        self.field.set_robot_pose(pose)
+        self.gtsam_estimator.reset(pose)
+        #self.gtsam_estimator.reset(pose, wpilib.Timer.get_timestamp())
+        # Create initial error for estimator to correct
+        self.field.set_robot_pose(pose + Transform2d(Translation2d(0.5,0.5), Rotation2d()))
         self.field_obj.set_pose(pose)
 
     def update_odometry(self) -> None:
         drivetrain_state = self.phoenix_swerve.get_state()
         self.telemetry.telemeterize(drivetrain_state)
 
-        # We need deltas for updating the gtsam estimator
-        if self._swerve_states is None:
-            self._swerve_states = drivetrain_state.module_positions.copy()
-            self._last_imu_rotation = self.get_imu_rotation()
-        else:
-            delta = self.phoenix_swerve.kinematics.to_twist2d(self._swerve_states, drivetrain_state.module_positions)
-            imu_rot = self.get_imu_rotation()
-            imu_delta = imu_rot - self._last_imu_rotation
-            self._last_imu_rotation = imu_rot
-            self._swerve_states = drivetrain_state.module_positions.copy()
-            self.gtsam_estimator.update(imu_delta, delta, 0.02, wpilib.Timer.get_timestamp())
+        # Make the first module overreport it's speed
+        velocities = drivetrain_state.module_velocities
+        velocities[0].velocity *= 2.0
+        self.gtsam_estimator.update(self.get_imu_rotation(), velocities)
+        # self.gtsam_estimator.update(self.get_imu_rotation(), drivetrain_state.module_velocities, wpilib.Timer.get_timestamp())
+        # self.gtsam_estimator.update(self.get_imu_rotation(), drivetrain_state.module_velocities)
         self.field_obj.set_pose(self.gtsam_estimator.get_pose())
 
     def drive_field(self, vx: float, vy: float, omega: float) -> None:
