@@ -1,6 +1,6 @@
 from photonlibpy import PhotonCamera
 from wpimath import Transform3d, Translation2d, units, Translation3d, Rotation3d
-from gtsam_apriltag import CornersObservation, CameraCalibration
+from frc_factor_graph import CornersObservation, CameraCalibration
 
 from components.chassis import ChassisComponent
 

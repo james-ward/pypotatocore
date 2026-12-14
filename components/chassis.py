@@ -22,7 +22,7 @@ from swerves.tuner_constants import TunerConstants
 from utilities.game import is_red, apriltag_layout
 from utilities.position import TeamPoses
 
-import gtsam_apriltag
+import frc_factor_graph as fg
 
 class ChassisComponent:
     field: wpilib.Field2d
@@ -72,8 +72,8 @@ class ChassisComponent:
 
         self.telemetry = SwerveTelemetry(tuner_constants.speed_at_12_volts)
 
-        self.gtsam_estimator = gtsam_apriltag.Estimator(swerve_positions, apriltag_layout)
-        self.add_observation = self.gtsam_estimator.add_observation
+        self.swerve_estimator = fg.SwerveDrivePoseEstimator(swerve_positions, apriltag_layout)
+        self.add_observation = self.swerve_estimator.add_observation
 
     def setup(self) -> None:
         self.field_obj = self.field.get_object("fused_pose")
@@ -127,23 +127,28 @@ class ChassisComponent:
 
     def set_pose(self, pose: Pose2d) -> None:
         self.phoenix_swerve.reset_pose(pose)
-        self.gtsam_estimator.reset(pose)
-        #self.gtsam_estimator.reset(pose, wpilib.Timer.get_timestamp())
+        
+        #self.swerve_estimator.reset(pose)
         # Create initial error for estimator to correct
-        self.field.set_robot_pose(pose + Transform2d(Translation2d(0.5,0.5), Rotation2d()))
+        self.swerve_estimator.reset(pose + Transform2d(Translation2d(0.5,0.5), Rotation2d()))
+        # This also works, but needs motion to converge when on other side of field
+        # because the errors are all rejected as outliers
+        #self.swerve_estimator.reset(Pose2d())
+       
+        self.field.set_robot_pose(pose)
         self.field_obj.set_pose(pose)
 
     def update_odometry(self) -> None:
         drivetrain_state = self.phoenix_swerve.get_state()
         self.telemetry.telemeterize(drivetrain_state)
 
+        # self.swerve_estimator.update(self.get_imu_rotation(), drivetrain_state.module_velocities)
         # Make the first module overreport it's speed
         velocities = drivetrain_state.module_velocities
         velocities[0].velocity *= 2.0
-        self.gtsam_estimator.update(self.get_imu_rotation(), velocities)
-        # self.gtsam_estimator.update(self.get_imu_rotation(), drivetrain_state.module_velocities, wpilib.Timer.get_timestamp())
-        # self.gtsam_estimator.update(self.get_imu_rotation(), drivetrain_state.module_velocities)
-        self.field_obj.set_pose(self.gtsam_estimator.get_pose())
+        self.swerve_estimator.update(self.get_imu_rotation(), velocities)
+        
+        self.field_obj.set_pose(self.swerve_estimator.get_pose())
 
     def drive_field(self, vx: float, vy: float, omega: float) -> None:
         self.request = self.prepare_request(self.field_request, vx, vy, omega)
